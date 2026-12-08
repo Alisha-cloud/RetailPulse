@@ -21,6 +21,12 @@ export const getProductPerformance = () =>
 export const getOrders = () =>
   api.get("/orders/");
 
+export const getOrderById = (orderId) =>
+  api.get(`/orders/${orderId}`);
+
+export const cancelOrder = (orderId) =>
+  api.post(`/orders/${orderId}/cancel`);
+
 export const getProducts = () =>
   api.get("/products/");
 
