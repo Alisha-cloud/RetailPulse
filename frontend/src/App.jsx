@@ -3,7 +3,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
 import Dashboard from "./pages/Dashboard";
-import Orders from "./pages/Orders"; 
+import Orders from "./pages/Orders";
+import Returns from "./pages/Returns";
 
 function ComingSoon({ title }) {
   return (
@@ -23,6 +24,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/returns" element={<Returns />} />
+
           <Route path="/customers" element={<ComingSoon title="Customer Management" />} />
           <Route path="/products" element={<ComingSoon title="Product Catalogue" />} />
           <Route path="/inventory" element={<ComingSoon title="Inventory Management" />} />

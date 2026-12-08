@@ -10,7 +10,8 @@ import {
   IndianRupee,
   ChartBar,
   Settings,
-  Store
+  Store,
+  RefreshCcw,
 } from "lucide-react";
 
 const navigation = [
@@ -24,6 +25,7 @@ const navigation = [
     label: "MANAGEMENT",
     items: [
       { name: "Orders", path: "/orders", icon: ShoppingCart },
+      { name: "Returns", path: "/returns", icon: RefreshCcw },
       { name: "Customers", path: "/customers", icon: Users },
       { name: "Products", path: "/products", icon: Package },
       { name: "Inventory", path: "/inventory", icon: Warehouse },
@@ -32,8 +34,16 @@ const navigation = [
   {
     label: "INSIGHTS",
     items: [
-      { name: "Sales Analytics", path: "/analytics", icon: ChartNoAxesCombined },
-      { name: "Profitability", path: "/profitability", icon: IndianRupee },
+      {
+        name: "Sales Analytics",
+        path: "/analytics",
+        icon: ChartNoAxesCombined,
+      },
+      {
+        name: "Profitability",
+        path: "/profitability",
+        icon: IndianRupee,
+      },
       { name: "Reports", path: "/reports", icon: ChartBar },
     ],
   },
@@ -42,6 +52,7 @@ const navigation = [
 export default function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#14243A] text-white">
+      {/* Brand */}
       <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500">
           <Store size={22} />
@@ -57,6 +68,7 @@ export default function Sidebar() {
         </div>
       </div>
 
+      {/* Navigation */}
       <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-7">
         {navigation.map((group) => (
           <div key={group.label}>
@@ -91,6 +103,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
+      {/* Footer */}
       <div className="border-t border-white/10 p-4">
         <button className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-300 hover:bg-white/10">
           <Settings size={18} />

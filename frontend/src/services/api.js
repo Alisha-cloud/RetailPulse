@@ -42,4 +42,44 @@ export const getProducts = () =>
 export const getCustomers = () =>
   api.get("/customers/");
 
+// Returns APIs
+export const getReturns = () =>
+  api.get("/returns/");
+
+export const getReturnById = (returnId) =>
+  api.get(`/returns/${returnId}`);
+
+export const createReturn = (returnData) =>
+  api.post("/returns/", returnData);
+
+export const approveReturn = (returnId) =>
+  api.patch(`/returns/${returnId}/approve`);
+
+export const rejectReturn = (returnId, rejectionReason) =>
+  api.patch(`/returns/${returnId}/reject`, {
+    rejection_reason: rejectionReason,
+  });
+
+export const completeReturn = (returnId, items) =>
+  api.patch(`/returns/${returnId}/complete`, {
+    items,
+  });
+
+// Refund APIs
+export const createRefund = (returnId, refundData) =>
+  api.post(`/returns/${returnId}/refunds`, refundData);
+
+export const updateRefundStatus = (
+  refundId,
+  refundStatus,
+  transactionReference = null
+) =>
+  api.patch(`/returns/refunds/${refundId}/status`, {
+    refund_status: refundStatus,
+    transaction_reference: transactionReference,
+  });
+
+export const getReturnRefunds = (returnId) =>
+  api.get(`/returns/${returnId}/refunds`);
+
 export default api;
