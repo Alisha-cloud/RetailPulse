@@ -8,24 +8,27 @@ import {
   Clock3,
   CheckCircle2,
   XCircle,
-  Eye
+  Eye,
+  Truck,
+  ArrowRight,
 } from "lucide-react";
 
 import {
   getOrders,
   getOrderById,
-  cancelOrder
+  cancelOrder,
+  updateOrderStatus,
 } from "../services/api";
 
-
+// Currency formatter
 const currency = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0
+    maximumFractionDigits: 0,
   }).format(Number(value || 0));
 
-
+// Date formatter
 const formatDate = (value) => {
   if (!value) return "—";
 
@@ -34,20 +37,30 @@ const formatDate = (value) => {
     month: "short",
     year: "numeric",
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
   });
 };
 
-
+// Status styles
 const statusStyles = {
   PENDING: "bg-amber-50 text-amber-700",
   CONFIRMED: "bg-blue-50 text-blue-700",
   PROCESSING: "bg-indigo-50 text-indigo-700",
   SHIPPED: "bg-purple-50 text-purple-700",
   DELIVERED: "bg-emerald-50 text-emerald-700",
-  CANCELLED: "bg-red-50 text-red-700"
+  CANCELLED: "bg-red-50 text-red-700",
 };
 
+// Only the next sequential transition is permitted
+const nextStatusMap = {
+  PENDING: "CONFIRMED",
+  CONFIRMED: "PROCESSING",
+  PROCESSING: "SHIPPED",
+  SHIPPED: "DELIVERED",
+};
+
+const formatStatus = (status) =>
+  status ? status.charAt(0) + status.slice(1).toLowerCase() : "—";
 
 function Orders() {
   const [orders, setOrders] = useState([]);
@@ -61,10 +74,15 @@ function Orders() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
 
+  // Cancellation states
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
+  // Status update states
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState("");
+  const [showStatusConfirm, setShowStatusConfirm] = useState(false);
 
   // Fetch all orders
   async function loadOrders() {
@@ -79,19 +97,19 @@ function Orders() {
 
       setError(
         err.response?.data?.detail ||
-        "Unable to load orders. Check your backend connection."
+          "Unable to load orders. Check your backend connection."
       );
     } finally {
       setLoading(false);
     }
   }
 
-
   // Fetch complete order details
   async function handleViewOrder(orderId) {
     setSelectedOrder(null);
     setDetailError("");
     setCancelError("");
+    setStatusError("");
     setDetailLoading(true);
 
     try {
@@ -101,28 +119,29 @@ function Orders() {
       console.error("Order details error:", err);
 
       setDetailError(
-        err.response?.data?.detail ||
-        "Unable to load order details."
+        err.response?.data?.detail || "Unable to load order details."
       );
     } finally {
       setDetailLoading(false);
     }
   }
 
-
   // Close order details
   function closeOrderDetails() {
-    if (cancelLoading) return;
+    if (cancelLoading || statusLoading) return;
 
     setSelectedOrder(null);
     setDetailError("");
     setCancelError("");
+    setStatusError("");
     setShowCancelConfirm(false);
+    setShowStatusConfirm(false);
   }
-
 
   // Cancel order
   async function handleCancelOrder() {
+    const order = selectedOrder?.order;
+
     if (!order?.id || cancelLoading) return;
 
     setCancelLoading(true);
@@ -135,24 +154,53 @@ function Orders() {
       setSelectedOrder(null);
 
       await loadOrders();
-
     } catch (err) {
       console.error("Order cancellation error:", err);
 
       setCancelError(
-        err.response?.data?.detail ||
-        "Unable to cancel this order."
+        err.response?.data?.detail || "Unable to cancel this order."
       );
     } finally {
       setCancelLoading(false);
     }
   }
 
+  // Update order status
+  async function handleUpdateOrderStatus() {
+    const order = selectedOrder?.order;
+    const nextStatus = nextStatusMap[order?.order_status];
+
+    if (!order?.id || !nextStatus || statusLoading) return;
+
+    setStatusLoading(true);
+    setStatusError("");
+
+    try {
+      await updateOrderStatus(order.id, nextStatus);
+
+      setShowStatusConfirm(false);
+
+      // Refresh order details
+      const detailResponse = await getOrderById(order.id);
+      setSelectedOrder(detailResponse.data);
+
+      // Refresh order list and summary cards
+      await loadOrders();
+    } catch (err) {
+      console.error("Order status update error:", err);
+
+      setStatusError(
+        err.response?.data?.detail ||
+          "Unable to update the order status."
+      );
+    } finally {
+      setStatusLoading(false);
+    }
+  }
 
   useEffect(() => {
     loadOrders();
   }, []);
-
 
   // Search and status filtering
   const filteredOrders = useMemo(() => {
@@ -171,7 +219,6 @@ function Orders() {
     });
   }, [orders, search, statusFilter]);
 
-
   // Summary calculations
   const pendingCount = orders.filter(
     (order) => order.order_status === "PENDING"
@@ -184,7 +231,6 @@ function Orders() {
   const cancelledCount = orders.filter(
     (order) => order.order_status === "CANCELLED"
   ).length;
-
 
   // Order details calculations
   const order = selectedOrder?.order;
@@ -204,10 +250,10 @@ function Orders() {
 
   const totalAmount = subtotal - totalDiscount;
 
+  const nextStatus = nextStatusMap[order?.order_status];
 
   return (
     <div className="space-y-7">
-
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -233,10 +279,8 @@ function Orders() {
         </button>
       </div>
 
-
       {/* Summary Cards */}
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
         <SummaryCard
           title="Total Orders"
           value={orders.length}
@@ -260,15 +304,11 @@ function Orders() {
           value={cancelledCount}
           icon={XCircle}
         />
-
       </section>
-
 
       {/* Orders Table */}
       <section className="rounded-xl border border-slate-200 bg-white p-6">
-
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-
           <div>
             <h2 className="font-semibold text-slate-900">
               All Orders
@@ -279,10 +319,8 @@ function Orders() {
             </p>
           </div>
 
-
           {/* Search and Filter */}
           <div className="flex flex-wrap gap-3">
-
             <div className="relative">
               <Search
                 size={17}
@@ -298,7 +336,6 @@ function Orders() {
               />
             </div>
 
-
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -312,17 +349,14 @@ function Orders() {
               <option value="DELIVERED">Delivered</option>
               <option value="CANCELLED">Cancelled</option>
             </select>
-
           </div>
         </div>
-
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
-
 
         {loading ? (
           <div className="flex h-48 items-center justify-center text-slate-500">
@@ -331,9 +365,7 @@ function Orders() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-
             <table className="w-full min-w-[850px] text-left text-sm">
-
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                   <th className="pb-3">Order Number</th>
@@ -345,14 +377,12 @@ function Orders() {
                 </tr>
               </thead>
 
-
               <tbody>
                 {filteredOrders.map((order) => (
                   <tr
                     key={order.id}
                     className="border-b border-slate-100 hover:bg-slate-50"
                   >
-
                     <td className="py-4 font-semibold text-slate-800">
                       {order.order_number}
                     </td>
@@ -376,7 +406,7 @@ function Orders() {
                           "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {order.order_status}
+                        {formatStatus(order.order_status)}
                       </span>
                     </td>
 
@@ -389,10 +419,8 @@ function Orders() {
                         View
                       </button>
                     </td>
-
                   </tr>
                 ))}
-
 
                 {filteredOrders.length === 0 && (
                   <tr>
@@ -404,26 +432,18 @@ function Orders() {
                     </td>
                   </tr>
                 )}
-
               </tbody>
-
             </table>
           </div>
         )}
-
       </section>
-
 
       {/* Order Details Modal */}
       {(detailLoading || detailError || selectedOrder) && (
-
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
-
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-
               <div>
                 <h2 className="text-xl font-bold text-slate-900">
                   Order Details
@@ -438,14 +458,12 @@ function Orders() {
 
               <button
                 onClick={closeOrderDetails}
-                disabled={cancelLoading}
+                disabled={cancelLoading || statusLoading}
                 className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 Close
               </button>
-
             </div>
-
 
             {/* Loading */}
             {detailLoading && (
@@ -458,7 +476,6 @@ function Orders() {
               </div>
             )}
 
-
             {/* Error */}
             {detailError && (
               <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -466,14 +483,10 @@ function Orders() {
               </div>
             )}
 
-
             {/* Order Information */}
             {order && !detailLoading && (
-
               <div className="mt-6 space-y-6">
-
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
                   <InfoCard
                     label="Customer"
                     value={order.customer_name}
@@ -482,7 +495,7 @@ function Orders() {
 
                   <InfoCard
                     label="Order Status"
-                    value={order.order_status}
+                    value={formatStatus(order.order_status)}
                     status={order.order_status}
                   />
 
@@ -495,9 +508,48 @@ function Orders() {
                     label="Shipping Address"
                     value={`${order.shipping_city || "—"}, ${order.shipping_state || "—"}`}
                   />
-
                 </div>
 
+                {/* Status Management */}
+                {nextStatus && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h3 className="font-semibold text-slate-900">
+                          Update Order Status
+                        </h3>
+
+                        <p className="mt-1 text-sm text-slate-600">
+                          Move this order from{" "}
+                          <strong>{formatStatus(order.order_status)}</strong>{" "}
+                          to{" "}
+                          <strong>{formatStatus(nextStatus)}</strong>.
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setStatusError("");
+                          setShowStatusConfirm(true);
+                        }}
+                        disabled={statusLoading}
+                        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        <Truck size={16} />
+                        Mark as {formatStatus(nextStatus)}
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {(order.order_status === "DELIVERED" ||
+                  order.order_status === "CANCELLED") && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                    This order has reached its final status. No further
+                    status updates are available.
+                  </div>
+                )}
 
                 {/* Products */}
                 <div>
@@ -506,9 +558,7 @@ function Orders() {
                   </h3>
 
                   <div className="overflow-x-auto rounded-lg border border-slate-200">
-
                     <table className="w-full min-w-[600px] text-left text-sm">
-
                       <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
                           <th className="p-3">Product</th>
@@ -520,14 +570,12 @@ function Orders() {
                         </tr>
                       </thead>
 
-
                       <tbody>
                         {items.map((item) => (
                           <tr
                             key={item.id}
                             className="border-t border-slate-100"
                           >
-
                             <td className="p-3 font-medium text-slate-800">
                               {item.product_name}
                             </td>
@@ -551,14 +599,12 @@ function Orders() {
                             <td className="p-3 font-medium">
                               {currency(
                                 Number(item.quantity) *
-                                Number(item.unit_price) -
-                                Number(item.discount_amount)
+                                  Number(item.unit_price) -
+                                  Number(item.discount_amount)
                               )}
                             </td>
-
                           </tr>
                         ))}
-
 
                         {items.length === 0 && (
                           <tr>
@@ -570,28 +616,20 @@ function Orders() {
                             </td>
                           </tr>
                         )}
-
                       </tbody>
-
                     </table>
                   </div>
                 </div>
 
-
                 {/* Order Summary */}
                 <div className="ml-auto max-w-sm space-y-3 rounded-lg bg-slate-50 p-4">
-
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">
-                      Subtotal
-                    </span>
+                    <span className="text-slate-500">Subtotal</span>
                     <span>{currency(subtotal)}</span>
                   </div>
 
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">
-                      Discount
-                    </span>
+                    <span className="text-slate-500">Discount</span>
                     <span className="text-red-600">
                       -{currency(totalDiscount)}
                     </span>
@@ -603,14 +641,11 @@ function Orders() {
                       {currency(totalAmount)}
                     </span>
                   </div>
-
                 </div>
-
 
                 {/* Notes */}
                 {order.notes && (
                   <div className="rounded-lg border border-slate-200 p-4">
-
                     <h3 className="text-sm font-semibold text-slate-800">
                       Order Notes
                     </h3>
@@ -618,10 +653,15 @@ function Orders() {
                     <p className="mt-2 text-sm text-slate-600">
                       {order.notes}
                     </p>
-
                   </div>
                 )}
 
+                {/* Status Update Error */}
+                {statusError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                    {statusError}
+                  </div>
+                )}
 
                 {/* Cancellation Error */}
                 {cancelError && (
@@ -630,40 +670,98 @@ function Orders() {
                   </div>
                 )}
 
-
                 {/* Cancel Order Button */}
                 {order.order_status === "PENDING" && (
                   <div className="flex justify-end border-t border-slate-100 pt-5">
-
                     <button
                       onClick={() => {
                         setCancelError("");
                         setShowCancelConfirm(true);
                       }}
-                      disabled={cancelLoading}
+                      disabled={cancelLoading || statusLoading}
                       className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
                     >
                       Cancel Order
                     </button>
-
                   </div>
                 )}
-
               </div>
             )}
-
           </div>
         </div>
       )}
 
+      {/* Status Update Confirmation Dialog */}
+      {showStatusConfirm && order && nextStatus && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="rounded-full bg-blue-50 p-3 text-blue-600">
+                <Truck size={22} />
+              </div>
+
+              <h3 className="text-lg font-bold text-slate-900">
+                Update Order Status?
+              </h3>
+            </div>
+
+            <p className="text-sm text-slate-600">
+              Are you sure you want to update order{" "}
+              <strong>{order.order_number}</strong>?
+            </p>
+
+            <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Current status</span>
+                <strong>{formatStatus(order.order_status)}</strong>
+              </div>
+
+              <div className="my-3 flex justify-center">
+                <ArrowRight size={18} className="text-slate-400" />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">New status</span>
+                <strong className="text-blue-700">
+                  {formatStatus(nextStatus)}
+                </strong>
+              </div>
+            </div>
+
+            {statusError && (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {statusError}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowStatusConfirm(false);
+                  setStatusError("");
+                }}
+                disabled={statusLoading}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Go Back
+              </button>
+
+              <button
+                onClick={handleUpdateOrderStatus}
+                disabled={statusLoading}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {statusLoading ? "Updating..." : "Confirm Update"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Cancellation Confirmation Dialog */}
       {showCancelConfirm && (
-
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4">
-
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-
             <div className="mb-4 flex items-center gap-3">
               <div className="rounded-full bg-red-50 p-3 text-red-600">
                 <XCircle size={22} />
@@ -674,16 +772,15 @@ function Orders() {
               </h3>
             </div>
 
-
             <p className="text-sm text-slate-600">
               Are you sure you want to cancel order{" "}
               <strong>{order?.order_number}</strong>?
             </p>
 
             <p className="mt-3 text-sm text-red-600">
-              If permitted, the ordered quantities will be restored to inventory.
+              If permitted, the ordered quantities will be restored to
+              inventory.
             </p>
-
 
             {cancelError && (
               <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -691,9 +788,7 @@ function Orders() {
               </div>
             )}
 
-
             <div className="mt-6 flex justify-end gap-3">
-
               <button
                 onClick={() => {
                   setShowCancelConfirm(false);
@@ -705,7 +800,6 @@ function Orders() {
                 Go Back
               </button>
 
-
               <button
                 onClick={handleCancelOrder}
                 disabled={cancelLoading}
@@ -715,23 +809,18 @@ function Orders() {
                   ? "Cancelling..."
                   : "Confirm Cancellation"}
               </button>
-
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }
-
 
 // Summary Card
 function SummaryCard({ title, value, icon: Icon }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-slate-500">
           {title}
@@ -745,17 +834,14 @@ function SummaryCard({ title, value, icon: Icon }) {
       <h3 className="mt-4 text-2xl font-bold text-slate-900">
         {value}
       </h3>
-
     </div>
   );
 }
-
 
 // Order Information Card
 function InfoCard({ label, value, description, status }) {
   return (
     <div className="rounded-lg bg-slate-50 p-4">
-
       <p className="text-xs text-slate-500">
         {label}
       </p>
@@ -779,10 +865,8 @@ function InfoCard({ label, value, description, status }) {
           {description}
         </p>
       )}
-
     </div>
   );
 }
-
 
 export default Orders;

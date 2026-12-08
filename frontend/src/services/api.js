@@ -9,6 +9,7 @@ const api = axios.create({
   },
 });
 
+// Dashboard APIs
 export const getDashboardOverview = () =>
   api.get("/analytics/overview");
 
@@ -18,6 +19,7 @@ export const getDailySales = (params = {}) =>
 export const getProductPerformance = () =>
   api.get("/analytics/product-performance");
 
+// Order APIs
 export const getOrders = () =>
   api.get("/orders/");
 
@@ -27,9 +29,16 @@ export const getOrderById = (orderId) =>
 export const cancelOrder = (orderId) =>
   api.post(`/orders/${orderId}/cancel`);
 
+export const updateOrderStatus = (orderId, orderStatus) =>
+  api.patch(`/orders/${orderId}/status`, {
+    order_status: orderStatus,
+  });
+
+// Product APIs
 export const getProducts = () =>
   api.get("/products/");
 
+// Customer APIs
 export const getCustomers = () =>
   api.get("/customers/");
 
