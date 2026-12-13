@@ -9,7 +9,10 @@ const api = axios.create({
   },
 });
 
-// Dashboard APIs
+// -----------------------------
+// DASHBOARD APIs
+// -----------------------------
+
 export const getDashboardOverview = () =>
   api.get("/analytics/overview");
 
@@ -19,7 +22,10 @@ export const getDailySales = (params = {}) =>
 export const getProductPerformance = () =>
   api.get("/analytics/product-performance");
 
-// Order APIs
+// -----------------------------
+// ORDER APIs
+// -----------------------------
+
 export const getOrders = () =>
   api.get("/orders/");
 
@@ -34,15 +40,24 @@ export const updateOrderStatus = (orderId, orderStatus) =>
     order_status: orderStatus,
   });
 
-// Product APIs
+// -----------------------------
+// PRODUCT APIs
+// -----------------------------
+
 export const getProducts = () =>
   api.get("/products/");
 
-// Customer APIs
+// -----------------------------
+// CUSTOMER APIs
+// -----------------------------
+
 export const getCustomers = () =>
   api.get("/customers/");
 
-// Returns APIs
+// -----------------------------
+// RETURNS APIs
+// -----------------------------
+
 export const getReturns = () =>
   api.get("/returns/");
 
@@ -65,7 +80,10 @@ export const completeReturn = (returnId, items) =>
     items,
   });
 
-// Refund APIs
+// -----------------------------
+// REFUND APIs
+// -----------------------------
+
 export const createRefund = (returnId, refundData) =>
   api.post(`/returns/${returnId}/refunds`, refundData);
 
@@ -81,5 +99,31 @@ export const updateRefundStatus = (
 
 export const getReturnRefunds = (returnId) =>
   api.get(`/returns/${returnId}/refunds`);
+
+// -----------------------------
+// INVENTORY APIs
+// -----------------------------
+
+export const getInventory = (params = {}) =>
+  api.get("/inventory/", { params });
+
+export const getInventorySummary = () =>
+  api.get("/inventory/summary");
+
+export const getInventoryMovements = (params = {}) =>
+  api.get("/inventory/movements", { params });
+
+export const purchaseStock = (data) =>
+  api.post("/inventory/purchase", data);
+
+export const adjustStock = (data) =>
+  api.post("/inventory/adjustment", data);
+
+export const recordDamagedStock = (data) =>
+  api.post("/inventory/damage", data);
+
+// -----------------------------
+// AXIOS INSTANCE
+// -----------------------------
 
 export default api;

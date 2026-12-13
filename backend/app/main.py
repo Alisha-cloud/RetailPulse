@@ -1,9 +1,9 @@
-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import check_database_connection
 from app.api.router import api_router
+
 
 app = FastAPI(
     title="RetailPulse API",
@@ -11,7 +11,8 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS configuration for React frontend
+
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -23,7 +24,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# API routes
+
+# Register API routes
 app.include_router(api_router, prefix="/api/v1")
 
 

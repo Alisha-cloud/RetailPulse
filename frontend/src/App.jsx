@@ -5,6 +5,7 @@ import MainLayout from "./layouts/MainLayout";
 import Dashboard from "./pages/Dashboard";
 import Orders from "./pages/Orders";
 import Returns from "./pages/Returns";
+import Inventory from "./pages/Inventory";
 
 function ComingSoon({ title }) {
   return (
@@ -28,7 +29,7 @@ export default function App() {
 
           <Route path="/customers" element={<ComingSoon title="Customer Management" />} />
           <Route path="/products" element={<ComingSoon title="Product Catalogue" />} />
-          <Route path="/inventory" element={<ComingSoon title="Inventory Management" />} />
+          <Route path="/inventory" element={<Inventory />} />
           <Route path="/analytics" element={<ComingSoon title="Sales Analytics" />} />
           <Route path="/profitability" element={<ComingSoon title="Profitability Analysis" />} />
           <Route path="/reports" element={<ComingSoon title="Business Reports" />} />
