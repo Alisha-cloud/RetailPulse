@@ -131,6 +131,7 @@ def list_products(db: Session = Depends(get_db)):
         text("""
             SELECT
                 p.id,
+                p.category_id,
                 p.sku,
                 p.name,
                 p.description,

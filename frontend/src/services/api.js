@@ -9,10 +9,7 @@ const api = axios.create({
   },
 });
 
-// -----------------------------
 // DASHBOARD APIs
-// -----------------------------
-
 export const getDashboardOverview = () =>
   api.get("/analytics/overview");
 
@@ -22,10 +19,7 @@ export const getDailySales = (params = {}) =>
 export const getProductPerformance = () =>
   api.get("/analytics/product-performance");
 
-// -----------------------------
 // ORDER APIs
-// -----------------------------
-
 export const getOrders = () =>
   api.get("/orders/");
 
@@ -40,24 +34,34 @@ export const updateOrderStatus = (orderId, orderStatus) =>
     order_status: orderStatus,
   });
 
-// -----------------------------
 // PRODUCT APIs
-// -----------------------------
-
 export const getProducts = () =>
   api.get("/products/");
 
-// -----------------------------
-// CUSTOMER APIs
-// -----------------------------
+export const getProductById = (productId) =>
+  api.get(`/products/${productId}`);
 
+export const createProduct = (productData) =>
+  api.post("/products/", productData);
+
+// CATEGORY APIs
+export const getCategories = () =>
+  api.get("/categories/");
+
+export const createCategory = (categoryData) =>
+  api.post("/categories/", categoryData);
+
+// CUSTOMER APIs
 export const getCustomers = () =>
   api.get("/customers/");
 
-// -----------------------------
-// RETURNS APIs
-// -----------------------------
+export const createCustomer = (customerData) =>
+  api.post("/customers/", customerData);
 
+export const getCustomerById = (customerId) =>
+  api.get(`/customers/${customerId}`);
+
+// RETURNS APIs
 export const getReturns = () =>
   api.get("/returns/");
 
@@ -80,10 +84,7 @@ export const completeReturn = (returnId, items) =>
     items,
   });
 
-// -----------------------------
 // REFUND APIs
-// -----------------------------
-
 export const createRefund = (returnId, refundData) =>
   api.post(`/returns/${returnId}/refunds`, refundData);
 
@@ -100,10 +101,7 @@ export const updateRefundStatus = (
 export const getReturnRefunds = (returnId) =>
   api.get(`/returns/${returnId}/refunds`);
 
-// -----------------------------
 // INVENTORY APIs
-// -----------------------------
-
 export const getInventory = (params = {}) =>
   api.get("/inventory/", { params });
 
@@ -122,8 +120,5 @@ export const adjustStock = (data) =>
 export const recordDamagedStock = (data) =>
   api.post("/inventory/damage", data);
 
-// -----------------------------
 // AXIOS INSTANCE
-// -----------------------------
-
 export default api;
